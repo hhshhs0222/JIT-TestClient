@@ -1,8 +1,6 @@
 name: Build JIT Test Client
-
 permissions:
   contents: write
-
 on:
   push:
     branches: [ main ]
@@ -11,27 +9,22 @@ on:
       runner:
         description: 'macOS runner 标签'
         required: false
-        default: ' macos-26-intel
-        '
+        default: 'macos-26-intel'
 
 jobs:
   build:
     if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[skip ci]') }}
-    runs-on: ${{ inputs.runner || 'macos-15' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Show Xcode
         run: xcodebuild -version
-
       - name: Install XcodeGen
         run: brew install xcodegen
-
       - name: Generate project
         run: xcodegen generate
-
       - name: Build unsigned app
         run: |
           set -o pipefail
@@ -48,7 +41,6 @@ jobs:
             ARCHS=arm64 \
             ONLY_ACTIVE_ARCH=NO \
             build 2>&1 | tee build.log
-
       - name: Package IPA
         run: |
           set -e
@@ -57,15 +49,13 @@ jobs:
           mkdir -p out/Payload
           cp -R "$APP_PATH" out/Payload/
           cd out
-          zip -r -y JITTestClient-unsigned.ipa Payload
-          ls -lh JITTestClient-unsigned.ipa
-
+          zip -r -y "测试客户端.ipa" Payload
+          ls -lh "测试客户端.ipa"
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: JITTestClient-unsigned-ipa
-          path: out/JITTestClient-unsigned.ipa
-
+          name: 测试客户端
+          path: out/测试客户端.ipa
       - name: Publish release
         if: success()
         env:
@@ -75,8 +65,8 @@ jobs:
           PLIST="build/Release-iphoneos/JITTestClient.app/Info.plist"
           VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
           TAG="v${VERSION}"
-          ASSET="JITTestClient-${VERSION}-unsigned.ipa"
-          cp out/JITTestClient-unsigned.ipa "out/${ASSET}"
+          ASSET="测试客户端-${VERSION}.ipa"
+          cp out/测试客户端.ipa "out/${ASSET}"
           echo "Publishing ${TAG}"
           NOTES=".github/release-notes/${TAG}.md"
           if gh release view "${TAG}" >/dev/null 2>&1; then
@@ -89,7 +79,6 @@ jobs:
           else
             gh release create "${TAG}" "out/${ASSET}" --title "JIT Test Client ${TAG}" --generate-notes
           fi
-
       - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
