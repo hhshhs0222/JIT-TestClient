@@ -11,7 +11,8 @@ on:
       runner:
         description: 'macOS runner 标签'
         required: false
-        default: 'macos-15'
+        default: ' macos-26-intel
+        '
 
 jobs:
   build:
